@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import CustomerForm from "./CustomerForm";
 
 const API_BASE_URL = "http://127.0.0.1:8000";
 
@@ -7,6 +8,8 @@ export default function CustomersPage({ token, onLogout }) {
   const [search, setSearch] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
+  const [showForm, setShowForm] = useState(false);
+  const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -34,14 +37,30 @@ export default function CustomersPage({ token, onLogout }) {
       .finally(() => setLoading(false));
 
     return () => controller.abort();
-  }, [search, token, onLogout]);
+  }, [search, token, onLogout, reloadKey]);
 
   return (
     <main style={styles.page}>
       <header style={styles.header}>
         <h1 style={styles.title}>Customers</h1>
-        <button onClick={onLogout} style={styles.logout}>Logout</button>
+        <div style={styles.headerButtons}>
+          <button onClick={() => setShowForm(!showForm)} style={styles.logout}>
+            {showForm ? "Band karein" : "+ Naya customer"}
+          </button>
+          <button onClick={onLogout} style={styles.logout}>Logout</button>
+        </div>
       </header>
+
+      {showForm && (
+        <CustomerForm
+          token={token}
+          onSaved={() => {
+            setShowForm(false);
+            setReloadKey((k) => k + 1);
+          }}
+          onCancel={() => setShowForm(false)}
+        />
+      )}
 
       <input
         type="search"
@@ -77,6 +96,7 @@ export default function CustomersPage({ token, onLogout }) {
 const styles = {
   page: { minHeight: "100vh", padding: "32px", maxWidth: "900px", margin: "0 auto" },
   header: { display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "24px" },
+  headerButtons: { display: "flex", gap: "12px" },
   title: { margin: 0, fontSize: "24px", fontWeight: 600 },
   logout: {
     padding: "8px 16px",
