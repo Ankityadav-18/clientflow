@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
-from app.core.dependencies import get_current_user
+from app.core.dependencies import get_current_user,  require_role
 from app.core.security import create_access_token, hash_password, verify_password
 from app.database.connection import get_db
 from app.models.business import Business
@@ -46,3 +46,7 @@ def login(data: UserLogin, db: Session = Depends(get_db)):
 @router.get("/me", response_model=UserResponse)
 def read_me(current_user: User = Depends(get_current_user)):
     return current_user
+
+@router.get("/admin-only")
+def admin_only(current_user: User = Depends(require_role("admin"))):
+    return {"message": f"Welcome admin {current_user.full_name}"}

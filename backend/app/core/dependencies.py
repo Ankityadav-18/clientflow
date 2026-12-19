@@ -22,3 +22,17 @@ def get_current_user(
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid or expired token")
 
     return user
+
+
+def require_role(*allowed_roles: str):
+    def checker(current_user: User = Depends(get_current_user)) -> User:
+        if current_user.role not in allowed_roles:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Aapke paas is kaam ki permission nahi hai",
+            )
+        return current_user
+
+    return checker
+
+
