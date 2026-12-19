@@ -1,0 +1,112 @@
+import { useEffect, useState } from "react";
+
+const API_BASE_URL = "http://127.0.0.1:8000";
+
+export default function CustomersPage({ token, onLogout }) {
+  const [customers, setCustomers] = useState([]);
+  const [search, setSearch] = useState("");
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    const query = search ? `?search=${encodeURIComponent(search)}` : "";
+
+    setLoading(true);
+    fetch(`${API_BASE_URL}/api/customers${query}`, {
+      headers: { Authorization: `Bearer ${token}` },
+      signal: controller.signal,
+    })
+      .then(async (response) => {
+        if (response.status === 401) {
+          onLogout();
+          return;
+        }
+        if (!response.ok) {
+          throw new Error(`Customers load nahi hue (code ${response.status})`);
+        }
+        setCustomers(await response.json());
+        setError("");
+      })
+      .catch((err) => {
+        if (err.name !== "AbortError") setError(err.message);
+      })
+      .finally(() => setLoading(false));
+
+    return () => controller.abort();
+  }, [search, token, onLogout]);
+
+  return (
+    <main style={styles.page}>
+      <header style={styles.header}>
+        <h1 style={styles.title}>Customers</h1>
+        <button onClick={onLogout} style={styles.logout}>Logout</button>
+      </header>
+
+      <input
+        type="search"
+        placeholder="Naam, company ya email se search karein"
+        value={search}
+        onChange={(e) => setSearch(e.target.value)}
+        style={styles.search}
+      />
+
+      {error && <p style={styles.error}>{error}</p>}
+      {loading && <p style={styles.muted}>Loading...</p>}
+
+      {!loading && !error && customers.length === 0 && (
+        <p style={styles.muted}>Koi customer nahi mila.</p>
+      )}
+
+      <div style={styles.list}>
+        {customers.map((c) => (
+          <div key={c.id} style={styles.row}>
+            <div>
+              <strong>{c.full_name}</strong>
+              <div style={styles.muted}>{c.company_name || "—"}</div>
+            </div>
+            <div style={styles.muted}>{c.email || "—"}</div>
+            <div style={styles.muted}>{c.status}</div>
+          </div>
+        ))}
+      </div>
+    </main>
+  );
+}
+
+const styles = {
+  page: { minHeight: "100vh", padding: "32px", maxWidth: "900px", margin: "0 auto" },
+  header: { display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "24px" },
+  title: { margin: 0, fontSize: "24px", fontWeight: 600 },
+  logout: {
+    padding: "8px 16px",
+    borderRadius: "8px",
+    border: "1px solid var(--border)",
+    background: "transparent",
+    color: "var(--text)",
+    cursor: "pointer",
+  },
+  search: {
+    width: "100%",
+    padding: "10px 12px",
+    borderRadius: "8px",
+    border: "1px solid var(--border)",
+    background: "transparent",
+    color: "var(--text)",
+    fontSize: "15px",
+    marginBottom: "20px",
+  },
+  list: { display: "flex", flexDirection: "column", gap: "10px" },
+  row: {
+    display: "grid",
+    gridTemplateColumns: "2fr 2fr 1fr",
+    gap: "12px",
+    alignItems: "center",
+    padding: "16px",
+    borderRadius: "12px",
+    background: "var(--card)",
+    border: "1px solid var(--border)",
+  },
+  muted: { color: "var(--muted)", fontSize: "14px" },
+  error: { color: "#f87171" },
+};
