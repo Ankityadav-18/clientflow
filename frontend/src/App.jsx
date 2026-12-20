@@ -11,7 +11,7 @@ export default function App() {
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
-  const [token, setToken] = useState(null);
+  const [token, setToken] = useState(() => localStorage.getItem("cf_token"));
 
   const getStrength = () => {
     if (password.length === 0) return "";
@@ -46,6 +46,7 @@ export default function App() {
       }
       const data = await login(email, password);
       setToken(data.access_token);
+      localStorage.setItem("cf_token", data.access_token);
     } catch (err) {
       setError(err.message);
     } finally {
@@ -54,9 +55,10 @@ export default function App() {
   };
 
   const handleLogout = () => {
-    setToken(null);
-    setPassword("");
-  };
+  localStorage.removeItem("cf_token");
+  setToken(null);
+  setPassword("");
+};
 
   if (token) {
     return <CustomersPage token={token} onLogout={handleLogout} />;
