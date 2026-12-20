@@ -61,7 +61,7 @@ export default function App() {
 };
 
   if (token) {
-    return <CustomersPage token={token} onLogout={handleLogout} />;
+    return <CustomersPage token={token} onLogout={handleLogout} onBack={() => setToken(null)}  />;
   }
 
   return (

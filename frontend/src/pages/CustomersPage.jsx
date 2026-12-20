@@ -11,6 +11,26 @@ export default function CustomersPage({ token, onLogout }) {
   const [loading, setLoading] = useState(true);
   const [showForm, setShowForm] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
+  const [editingCustomer, setEditingCustomer] = useState(null);
+    async function handleDelete(customerId, customerName) {
+    const confirmed = window.confirm(`Are you sure you want to delete ${customerName}?`);
+    if (!confirmed) return;
+
+    try {
+      const response = await fetch(`${API_BASE_URL}/api/customers/${customerId}`, {
+        method: "DELETE",
+        headers: { Authorization: `Bearer ${token}` },
+      });
+
+      if (!response.ok) {
+        throw new Error(`Failed to delete customer (code ${response.status})`);
+      }
+
+      setReloadKey((k) => k + 1);
+    } catch (err) {
+      setError(err.message);
+    }
+  }
   const [dark, setDark] = useState(true);
 
   useEffect(() => {
@@ -43,7 +63,7 @@ export default function CustomersPage({ token, onLogout }) {
 
   return (
     <div className={dark ? "cf-dark" : "cf-light"}>
-      <main style={styles.page}>
+      <main style={styles.page}> 
         <header style={styles.header}>
           <h1 style={styles.title}>Customers</h1>
           <div style={styles.headerButtons}>
@@ -54,21 +74,27 @@ export default function CustomersPage({ token, onLogout }) {
             >
               {showForm ? "✕" : "+ New customer"}
             </button>
+            
             <button onClick={onLogout} style={styles.logout}>Logout</button>
             <ThemeToggle dark={dark} onToggle={() => setDark(!dark)} />
           </div>
         </header>
 
-        {showForm && (
-          <CustomerForm
-            token={token}
-            onSaved={() => {
-              setShowForm(false);
-              setReloadKey((k) => k + 1);
-            }}
-            onCancel={() => setShowForm(false)}
-          />
-        )}
+        {(showForm || editingCustomer) && (
+  <CustomerForm
+    token={token}
+    customer={editingCustomer}
+    onSaved={() => {
+      setShowForm(false);
+      setEditingCustomer(null);
+      setReloadKey((k) => k + 1);
+    }}
+    onCancel={() => {
+      setShowForm(false);
+      setEditingCustomer(null);
+    }}
+  />
+)}
 
         <input
           type="search"
@@ -88,13 +114,32 @@ export default function CustomersPage({ token, onLogout }) {
         <div style={styles.list}>
           {customers.map((c) => (
             <div key={c.id} style={styles.row}>
-              <div>
-                <strong>{c.full_name}</strong>
-                <div style={styles.muted}>{c.company_name || "—"}</div>
-              </div>
-              <div style={styles.muted}>{c.email || "—"}</div>
-              <div style={styles.muted}>{c.status}</div>
-            </div>
+  <div>
+    <strong>{c.full_name}</strong>
+    <div style={styles.muted}>{c.company_name || "—"}</div>
+  </div>
+  <div style={styles.muted}>{c.email || "—"}</div>
+  <div style={styles.muted}>{c.status}</div>
+  <div style={{ display: "flex", gap: "8px" }}>
+    <button
+      onClick={() => {
+        setShowForm(false);
+        setEditingCustomer(c);
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }}
+      style={styles.editButton}
+    >
+      Edit
+    </button>
+    <button
+      onClick={() => handleDelete(c.id, c.full_name)}
+      style={styles.deleteButton}
+      
+    >
+      Delete
+    </button>
+  </div>
+</div>
           ))}
         </div>
       </main>
@@ -138,7 +183,7 @@ const styles = {
   list: { display: "flex", flexDirection: "column", gap: "10px" },
   row: {
     display: "grid",
-    gridTemplateColumns: "2fr 2fr 1fr",
+    gridTemplateColumns: "2fr 2fr 1fr auto",
     gap: "12px",
     alignItems: "center",
     padding: "16px",
@@ -148,4 +193,24 @@ const styles = {
   },
   muted: { color: "var(--muted)", fontSize: "14px" },
   error: { color: "#f87171" },
+  deleteButton: {
+    padding: "6px 12px",
+    borderRadius: "8px",
+    border: "1px solid #f87171",
+    background: "transparent",
+    color: "#f87171",
+    cursor: "pointer",
+    fontSize: "13px",
+    whiteSpace: "nowrap",
+  },
+  editButton: {
+    padding: "6px 12px",
+    borderRadius: "8px",
+    border: "1px solid var(--muted)",
+    background: "transparent",
+    color: "var(--text)",
+    cursor: "pointer",
+    fontSize: "13px",
+    whiteSpace: "nowrap",
+  },
 };
