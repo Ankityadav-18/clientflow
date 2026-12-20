@@ -1,19 +1,49 @@
 import { useState } from "react";
-import { login } from "./services/api";
+import "./App.css";
+import { login, register } from "./services/api";
 import CustomersPage from "./pages/CustomersPage";
 
 export default function App() {
+  const [isLogin, setIsLogin] = useState(true);
+  const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const [token, setToken] = useState(null);
 
-  async function handleSubmit(event) {
-    event.preventDefault();
+  const getStrength = () => {
+    if (password.length === 0) return "";
+    if (password.length < 8) return "Weak";
+    if (password.length < 15) return "Medium";
+    if (/[A-Z]/.test(password) && /[0-9]/.test(password) && /[^A-Za-z0-9]/.test(password)) {
+      return "Strong";
+    }
+    return "Medium";
+  };
+
+  const strength = getStrength();
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
     setError("");
+
+    if (!email || !password || (!isLogin && !fullName)) {
+      setError("Please fill in all fields.");
+      return;
+    }
+
+    if (!isLogin && password.length < 15) {
+      setError("Password must contain at least 15 characters.");
+      return;
+    }
+
     setLoading(true);
     try {
+      if (!isLogin) {
+        await register(fullName, email, password);
+      }
       const data = await login(email, password);
       setToken(data.access_token);
     } catch (err) {
@@ -21,87 +51,120 @@ export default function App() {
     } finally {
       setLoading(false);
     }
-  }
+  };
+
+  const handleLogout = () => {
+    setToken(null);
+    setPassword("");
+  };
 
   if (token) {
-  return <CustomersPage token={token} onLogout={() => setToken(null)} />;
-}
+    return <CustomersPage token={token} onLogout={handleLogout} />;
+  }
 
   return (
-    <main style={styles.page}>
-      <form style={styles.card} onSubmit={handleSubmit}>
-        <h1 style={styles.title}>ClientFlow Login</h1>
+    <main className="auth-page">
+      <div className="glow glow-one"></div>
+      <div className="glow glow-two"></div>
 
-        <label style={styles.label}>
-          Email
-          <input
-            type="email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            required
-            style={styles.input}
-          />
-        </label>
+      <section className="auth-card">
+        <div className="brand">
+          <div className="brand-icon">‹/›</div>
+          <div>
+            <h2>{isLogin ? "Welcome Back" : "Join ClientFlow"}</h2>
+            <p>
+              {isLogin
+                ? "Login to continue."
+                : "Create your account and start managing clients."}
+            </p>
+          </div>
+        </div>
 
-        <label style={styles.label}>
-          Password
-          <input
-            type="password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            required
-            style={styles.input}
-          />
-        </label>
+        <form onSubmit={handleSubmit}>
+          {!isLogin && (
+            <div className="form-group">
+              <label>Full name</label>
+              <input
+                type="text"
+                placeholder="Your full name"
+                value={fullName}
+                onChange={(e) => setFullName(e.target.value)}
+                required
+              />
+            </div>
+          )}
 
-        {error && <p style={styles.error}>{error}</p>}
+          <div className="form-group">
+            <label>Email</label>
+            <input
+              type="email"
+              placeholder="hello@clientflow.com"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              required
+            />
+          </div>
 
-        <button type="submit" disabled={loading} style={styles.button}>
-          {loading ? "Logging in..." : "Login"}
-        </button>
-      </form>
+          <div className="form-group">
+            <label>Password</label>
+
+            <div className={`password-wrapper ${strength.toLowerCase()}`}>
+              <input
+                type={showPassword ? "text" : "password"}
+                placeholder="Enter your password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                required
+              />
+
+              <button
+                type="button"
+                className="eye-btn"
+                onClick={() => setShowPassword(!showPassword)}
+              >
+                {showPassword ? "◉" : "◎"}
+              </button>
+            </div>
+
+            {!isLogin && (
+              <div className="strength-info">
+                {password.length === 0 ? (
+                  <span>15+ characters. A few words work well.</span>
+                ) : (
+                  <span className={strength.toLowerCase()}>
+                    {strength}.{" "}
+                    {password.length < 15
+                      ? `Add ${15 - password.length} more characters.`
+                      : "Good password length."}
+                  </span>
+                )}
+              </div>
+            )}
+          </div>
+
+          {error && <p style={{ color: "#f87171", fontSize: "14px" }}>{error}</p>}
+
+          <button type="submit" className="submit-btn" disabled={loading}>
+            {loading ? "Please wait..." : isLogin ? "Log in" : "Create account"}
+          </button>
+        </form>
+
+        <div className="switch-auth">
+          {isLogin ? "Don't have an account?" : "Already have an account?"}
+
+          <button
+            type="button"
+            onClick={() => {
+              setIsLogin(!isLogin);
+              setPassword("");
+              setShowPassword(false);
+              setError("");
+            }}
+          >
+            {isLogin ? "Sign up" : "Log in"}
+          </button>
+        </div>
+      </section>
     </main>
   );
 }
-
-const styles = {
-  page: {
-    minHeight: "100vh",
-    display: "grid",
-    placeItems: "center",
-    padding: "24px",
-  },
-  card: {
-    width: "100%",
-    maxWidth: "380px",
-    padding: "32px",
-    borderRadius: "16px",
-    background: "var(--card)",
-    border: "1px solid var(--border)",
-    display: "flex",
-    flexDirection: "column",
-    gap: "16px",
-  },
-  title: { margin: 0, fontSize: "24px", fontWeight: 600 },
-  muted: { color: "var(--muted)" },
-  label: { display: "flex", flexDirection: "column", gap: "6px", fontSize: "14px", color: "var(--muted)" },
-  input: {
-    padding: "10px 12px",
-    borderRadius: "8px",
-    border: "1px solid var(--border)",
-    background: "transparent",
-    color: "var(--text)",
-    fontSize: "15px",
-  },
-  button: {
-    padding: "12px",
-    borderRadius: "8px",
-    border: "none",
-    background: "var(--accent)",
-    color: "#111",
-    fontWeight: 600,
-    fontSize: "15px",
-    cursor: "pointer",
-  },
-  error: { color: "#f87171", margin: 0, fontSize: "14px" },
-};

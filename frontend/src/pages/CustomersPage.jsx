@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import CustomerForm from "./CustomerForm";
+import ThemeToggle from "./ThemeToggle";
 
 const API_BASE_URL = "http://127.0.0.1:8000";
 
@@ -10,6 +11,7 @@ export default function CustomersPage({ token, onLogout }) {
   const [loading, setLoading] = useState(true);
   const [showForm, setShowForm] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
+  const [dark, setDark] = useState(true);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -26,7 +28,7 @@ export default function CustomersPage({ token, onLogout }) {
           return;
         }
         if (!response.ok) {
-          throw new Error(`Customers load nahi hue (code ${response.status})`);
+          throw new Error(`Failed to load customers (code ${response.status})`);
         }
         setCustomers(await response.json());
         setError("");
@@ -40,63 +42,70 @@ export default function CustomersPage({ token, onLogout }) {
   }, [search, token, onLogout, reloadKey]);
 
   return (
-    <main style={styles.page}>
-      <header style={styles.header}>
-        <h1 style={styles.title}>Customers</h1>
-        <div style={styles.headerButtons}>
-          <button onClick={() => setShowForm(!showForm)} style={styles.logout}>
-            {showForm ? "Band karein" : "+ Naya customer"}
-          </button>
-          <button onClick={onLogout} style={styles.logout}>Logout</button>
-        </div>
-      </header>
-
-      {showForm && (
-        <CustomerForm
-          token={token}
-          onSaved={() => {
-            setShowForm(false);
-            setReloadKey((k) => k + 1);
-          }}
-          onCancel={() => setShowForm(false)}
-        />
-      )}
-
-      <input
-        type="search"
-        placeholder="Naam, company ya email se search karein"
-        value={search}
-        onChange={(e) => setSearch(e.target.value)}
-        style={styles.search}
-      />
-
-      {error && <p style={styles.error}>{error}</p>}
-      {loading && <p style={styles.muted}>Loading...</p>}
-
-      {!loading && !error && customers.length === 0 && (
-        <p style={styles.muted}>Koi customer nahi mila.</p>
-      )}
-
-      <div style={styles.list}>
-        {customers.map((c) => (
-          <div key={c.id} style={styles.row}>
-            <div>
-              <strong>{c.full_name}</strong>
-              <div style={styles.muted}>{c.company_name || "—"}</div>
-            </div>
-            <div style={styles.muted}>{c.email || "—"}</div>
-            <div style={styles.muted}>{c.status}</div>
+    <div className={dark ? "cf-dark" : "cf-light"}>
+      <main style={styles.page}>
+        <header style={styles.header}>
+          <h1 style={styles.title}>Customers</h1>
+          <div style={styles.headerButtons}>
+            <button
+              onClick={() => setShowForm(!showForm)}
+              style={showForm ? styles.closeButton : styles.logout}
+              aria-label={showForm ? "Close form" : "Add new customer"}
+            >
+              {showForm ? "✕" : "+ New customer"}
+            </button>
+            <button onClick={onLogout} style={styles.logout}>Logout</button>
+            <ThemeToggle dark={dark} onToggle={() => setDark(!dark)} />
           </div>
-        ))}
-      </div>
-    </main>
+        </header>
+
+        {showForm && (
+          <CustomerForm
+            token={token}
+            onSaved={() => {
+              setShowForm(false);
+              setReloadKey((k) => k + 1);
+            }}
+            onCancel={() => setShowForm(false)}
+          />
+        )}
+
+        <input
+          type="search"
+          placeholder="Search by name, company or email"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          style={styles.search}
+        />
+
+        {error && <p style={styles.error}>{error}</p>}
+        {loading && <p style={styles.muted}>Loading...</p>}
+
+        {!loading && !error && customers.length === 0 && (
+          <p style={styles.muted}>No customers found.</p>
+        )}
+
+        <div style={styles.list}>
+          {customers.map((c) => (
+            <div key={c.id} style={styles.row}>
+              <div>
+                <strong>{c.full_name}</strong>
+                <div style={styles.muted}>{c.company_name || "—"}</div>
+              </div>
+              <div style={styles.muted}>{c.email || "—"}</div>
+              <div style={styles.muted}>{c.status}</div>
+            </div>
+          ))}
+        </div>
+      </main>
+    </div>
   );
 }
 
 const styles = {
   page: { minHeight: "100vh", padding: "32px", maxWidth: "900px", margin: "0 auto" },
   header: { display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "24px" },
-  headerButtons: { display: "flex", gap: "12px" },
+  headerButtons: { display: "flex", gap: "12px", alignItems: "center" },
   title: { margin: 0, fontSize: "24px", fontWeight: 600 },
   logout: {
     padding: "8px 16px",
@@ -105,6 +114,16 @@ const styles = {
     background: "transparent",
     color: "var(--text)",
     cursor: "pointer",
+  },
+  closeButton: {
+    padding: "8px 12px",
+    borderRadius: "8px",
+    border: "1px solid var(--border)",
+    background: "transparent",
+    color: "var(--text)",
+    cursor: "pointer",
+    fontSize: "16px",
+    lineHeight: 1,
   },
   search: {
     width: "100%",

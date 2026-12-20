@@ -37,7 +37,7 @@ export default function CustomerForm({ token, onSaved, onCancel }) {
       });
 
       if (!response.ok) {
-        throw new Error(`Customer save nahi hua (code ${response.status})`);
+        throw new Error(`Customer save failed (code ${response.status})`);
       }
 
       onSaved();
@@ -50,7 +50,7 @@ export default function CustomerForm({ token, onSaved, onCancel }) {
 
   return (
     <form onSubmit={handleSubmit} style={styles.form}>
-      <h2 style={styles.title}>Naya customer</h2>
+      <h2 style={styles.title}>New customer</h2>
 
       <label style={styles.label}>
         Full name *
