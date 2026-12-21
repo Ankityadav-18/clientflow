@@ -2,6 +2,11 @@ import { useState } from "react";
 import "./App.css";
 import { login, register } from "./services/api";
 import CustomersPage from "./pages/CustomersPage";
+return (
+  <DashboardLayout userName="Ankit" onLogout={handleLogout}>
+    <CustomersPage token={token} onLogout={handleLogout} />
+  </DashboardLayout>
+);
 
 export default function App() {
   const [isLogin, setIsLogin] = useState(true);
@@ -61,7 +66,7 @@ export default function App() {
 };
 
   if (token) {
-    return <CustomersPage token={token} onLogout={handleLogout} onBack={() => setToken(null)}  />;
+   import DashboardLayout from "./pages/DashboardLayout";
   }
 
   return (

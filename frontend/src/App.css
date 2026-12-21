@@ -382,3 +382,70 @@ body {
 .theme-toggle.active .particles {
   opacity: 0;
 }
+.dash-shell {
+  display: flex;
+  min-height: 100vh;
+  background: #0b0b0d;
+  color: #f5f5f4;
+}
+
+.dash-sidebar {
+  width: 240px;
+  padding: 24px 16px;
+  background: #111113;
+  border-right: 1px solid rgba(255, 255, 255, 0.06);
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.dash-logo { display: flex; align-items: center; gap: 12px; padding: 0 8px; }
+.dash-logo-icon {
+  width: 40px; height: 40px; border-radius: 12px;
+  background: linear-gradient(145deg, #ffbd48, #ff941b);
+  color: #241323; display: grid; place-items: center; font-weight: 900;
+}
+.dash-logo-title { font-weight: 700; }
+.dash-logo-sub { font-size: 11px; color: #a8a29e; }
+
+.dash-nav { display: flex; flex-direction: column; gap: 6px; }
+.dash-nav-item {
+  display: flex; align-items: center; gap: 12px;
+  padding: 11px 14px; border-radius: 10px; border: none;
+  background: transparent; color: #a8a29e; font-size: 14px; cursor: pointer; text-align: left;
+}
+.dash-nav-item:hover { background: rgba(255, 255, 255, 0.04); color: #f5f5f4; }
+.dash-nav-item.active { background: rgba(255, 255, 255, 0.08); color: #fff; }
+.dash-nav-icon { width: 20px; text-align: center; }
+
+.dash-upgrade {
+  margin-top: auto; padding: 16px; border-radius: 14px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  font-size: 13px;
+}
+.dash-upgrade p { color: #a8a29e; margin-top: 6px; }
+
+.dash-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+
+.dash-topbar {
+  display: flex; justify-content: space-between; align-items: center; gap: 16px;
+  padding: 16px 28px; border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
+.dash-search {
+  flex: 1; max-width: 420px; padding: 10px 14px; border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.08); background: #161618; color: #f5f5f4;
+}
+.dash-user { display: flex; align-items: center; gap: 14px; font-size: 14px; }
+.dash-bell { cursor: pointer; }
+.dash-logout {
+  padding: 6px 12px; border-radius: 8px; border: 1px solid rgba(255, 255, 255, 0.1);
+  background: transparent; color: #f5f5f4; cursor: pointer;
+}
+
+.dash-content { padding: 28px; }
+
+@media (max-width: 800px) {
+  .dash-shell { flex-direction: column; }
+  .dash-sidebar { width: 100%; }
+}
