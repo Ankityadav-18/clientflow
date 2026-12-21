@@ -1,11 +1,12 @@
-from fastapi.middleware.cors import CORSMiddleware
 from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import text
 
 from app.database.connection import engine
-from app.routers import auth, customers
+from app.routers import auth, customers, dashboard
 
 app = FastAPI(title="ClientFlow API")
+
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[
@@ -20,6 +21,7 @@ app.add_middleware(
 
 app.include_router(auth.router)
 app.include_router(customers.router)
+app.include_router(dashboard.router)
 
 
 @app.get("/")

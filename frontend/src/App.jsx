@@ -2,11 +2,9 @@ import { useState } from "react";
 import "./App.css";
 import { login, register } from "./services/api";
 import CustomersPage from "./pages/CustomersPage";
-return (
-  <DashboardLayout userName="Ankit" onLogout={handleLogout}>
-    <CustomersPage token={token} onLogout={handleLogout} />
-  </DashboardLayout>
-);
+import DashboardLayout from "./pages/DashboardLayout";
+import DashboardPage from "./pages/DashboardPage";
+
 
 export default function App() {
   const [isLogin, setIsLogin] = useState(true);
@@ -17,6 +15,8 @@ export default function App() {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const [token, setToken] = useState(() => localStorage.getItem("cf_token"));
+  const [activePage, setActivePage] =useState("dashboard");
+
 
   const getStrength = () => {
     if (password.length === 0) return "";
@@ -50,8 +50,8 @@ export default function App() {
         await register(fullName, email, password);
       }
       const data = await login(email, password);
-      setToken(data.access_token);
       localStorage.setItem("cf_token", data.access_token);
+      setToken(data.access_token);
     } catch (err) {
       setError(err.message);
     } finally {
@@ -60,14 +60,29 @@ export default function App() {
   };
 
   const handleLogout = () => {
-  localStorage.removeItem("cf_token");
-  setToken(null);
-  setPassword("");
-};
+    localStorage.removeItem("cf_token");
+    setToken(null);
+    setPassword("");
+  };
 
   if (token) {
-   import DashboardLayout from "./pages/DashboardLayout";
-  }
+  return (
+    <DashboardLayout
+      userName="Ankit"
+      activePage={activePage}
+      onNavigate={setActivePage}
+      onLogout={handleLogout}
+    >
+      {activePage === "dashboard" && <DashboardPage token={token} />}
+{activePage === "clients" && (
+  <CustomersPage token={token} onLogout={handleLogout} />
+)}
+{activePage !== "dashboard" && activePage !== "clients" && (
+  <p style={{ color: "#a8a29e" }}> Coming soon.</p>
+)}
+    </DashboardLayout>
+  );
+}ss
 
   return (
     <main className="auth-page">
