@@ -82,7 +82,7 @@ export default function App() {
 )}
     </DashboardLayout>
   );
-}ss
+}
 
   return (
     <main className="auth-page">
