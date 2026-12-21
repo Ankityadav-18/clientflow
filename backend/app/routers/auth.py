@@ -1,5 +1,6 @@
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
+from app.core.rate_limit import is_locked, record_failure, reset
 
 from app.core.dependencies import get_current_user,  require_role
 from app.core.security import create_access_token, hash_password, verify_password
@@ -35,18 +36,19 @@ def register(data: UserRegister, db: Session = Depends(get_db)):
 
 @router.post("/login", response_model=TokenResponse)
 def login(data: UserLogin, db: Session = Depends(get_db)):
+    key = data.email.lower()
+
+    if is_locked(key):
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail="Too many failed attempts. Try again after 15 minutes.",
+        )
+
     user = db.query(User).filter(User.email == data.email).first()
     if not user or not verify_password(data.password, user.hashed_password):
+        record_failure(key)
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid email or password")
 
+    reset(key)
     token = create_access_token(subject=str(user.id))
     return TokenResponse(access_token=token)
-
-
-@router.get("/me", response_model=UserResponse)
-def read_me(current_user: User = Depends(get_current_user)):
-    return current_user
-
-@router.get("/admin-only")
-def admin_only(current_user: User = Depends(require_role("admin"))):
-    return {"message": f"Welcome admin {current_user.full_name}"}
