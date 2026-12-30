@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import CustomerForm from "./CustomerForm";
 import ThemeToggle from "./ThemeToggle";
+import CustomersTable from "./CustomersTable";
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || "http://127.0.0.1:8000";
 
@@ -107,41 +108,19 @@ export default function CustomersPage({ token, onLogout }) {
         {error && <p style={styles.error}>{error}</p>}
         {loading && <p style={styles.muted}>Loading...</p>}
 
-        {!loading && !error && customers.length === 0 && (
-          <p style={styles.muted}>No customers found.</p>
-        )}
+        
 
-        <div style={styles.list}>
-          {customers.map((c) => (
-            <div key={c.id} style={styles.row}>
-  <div>
-    <strong>{c.full_name}</strong>
-    <div style={styles.muted}>{c.company_name || "—"}</div>
-  </div>
-  <div style={styles.muted}>{c.email || "—"}</div>
-  <div style={styles.muted}>{c.status}</div>
-  <div style={{ display: "flex", gap: "8px" }}>
-    <button
-      onClick={() => {
-        setShowForm(false);
-        setEditingCustomer(c);
-        window.scrollTo({ top: 0, behavior: "smooth" });
-      }}
-      style={styles.editButton}
-    >
-      Edit
-    </button>
-    <button
-      onClick={() => handleDelete(c.id, c.full_name)}
-      style={styles.deleteButton}
-      
-    >
-      Delete
-    </button>
-  </div>
-</div>
-          ))}
-        </div>
+       {!error && (
+  <CustomersTable
+    customers={customers}
+    isLoading={loading}
+    onEdit={(c) => {
+      setShowForm(false);
+      setEditingCustomer(c);
+    }}
+    onDelete={handleDelete}
+  />
+)}
       </main>
     </div>
   );
