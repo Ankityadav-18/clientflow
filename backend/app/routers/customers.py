@@ -1,6 +1,7 @@
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy import or_
 from sqlalchemy.orm import Session
+from app.core.dependencies import get_current_user, require_role
 
 from app.core.dependencies import get_current_user
 from app.database.connection import get_db
@@ -98,7 +99,7 @@ def update_customer(
 def delete_customer(
     customer_id: int,
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_role("admin")),
 ):
     business_id = get_user_business_id(current_user)
     customer = get_customer_for_business(db, customer_id, business_id)
