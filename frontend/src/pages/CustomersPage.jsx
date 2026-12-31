@@ -8,6 +8,8 @@ const API_BASE_URL = import.meta.env.VITE_API_URL || "http://127.0.0.1:8000";
 export default function CustomersPage({ token, onLogout }) {
   const [customers, setCustomers] = useState([]);
   const [search, setSearch] = useState("");
+  const LIMIT = 10; // Ek page par kitne customers dikhane hain (test karne ke liye 2 ya 3 bhi rakh sakte ho)
+  const [page, setPage] = useState(0);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
   const [showForm, setShowForm] = useState(false);
@@ -36,7 +38,11 @@ export default function CustomersPage({ token, onLogout }) {
 
   useEffect(() => {
     const controller = new AbortController();
-    const query = search ? `?search=${encodeURIComponent(search)}` : "";
+    const params = new URLSearchParams();
+    if (search) params.append("search", search);
+    params.append("skip", String(page * LIMIT));
+    params.append("limit", String(LIMIT));
+    const query = `?${params.toString()}`;
 
     setLoading(true);
     fetch(`${API_BASE_URL}/api/customers${query}`, {
@@ -53,15 +59,15 @@ export default function CustomersPage({ token, onLogout }) {
         }
         setCustomers(await response.json());
         setError("");
-      })
+      } )
+      
       .catch((err) => {
         if (err.name !== "AbortError") setError(err.message);
       })
       .finally(() => setLoading(false));
 
     return () => controller.abort();
-  }, [search, token, onLogout, reloadKey]);
-
+  }, [search, token, onLogout, reloadKey, page]);
   return (
     <div className={dark ? "cf-dark" : "cf-light"}>
       <main style={styles.page}> 
@@ -101,8 +107,10 @@ export default function CustomersPage({ token, onLogout }) {
           type="search"
           placeholder="Search by name, company or email"
           value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          style={styles.search}
+         onChange={(e) => {
+          setSearch(e.target.value);
+          setPage(0);
+        }}
         />
 
         {error && <p style={styles.error}>{error}</p>}
@@ -111,15 +119,38 @@ export default function CustomersPage({ token, onLogout }) {
         
 
        {!error && (
-  <CustomersTable
-    customers={customers}
-    isLoading={loading}
-    onEdit={(c) => {
-      setShowForm(false);
-      setEditingCustomer(c);
-    }}
-    onDelete={handleDelete}
-  />
+  <>
+    <CustomersTable
+      customers={customers}
+      isLoading={loading}
+      onEdit={(c) => {
+        setShowForm(false);
+        setEditingCustomer(c);
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }}
+      onDelete={(c) => handleDelete(c.id, c.full_name)}
+    />
+
+    <div className="pagination">
+      <button
+        type="button"
+        className="btn-action"
+        onClick={() => setPage((p) => Math.max(0, p - 1))}
+        disabled={page === 0 || loading}
+      >
+        Previous
+      </button>
+      <span className="pagination-info">Page {page + 1}</span>
+      <button
+        type="button"
+        className="btn-action"
+        onClick={() => setPage((p) => p + 1)}
+        disabled={customers.length < LIMIT || loading}
+      >
+        Next
+      </button>
+    </div>
+  </>
 )}
       </main>
     </div>

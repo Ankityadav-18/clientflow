@@ -586,3 +586,20 @@ body {
 [data-theme="light"] .cell-email {
   color: #475569;
 }
+.pagination {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.pagination-info {
+  font-size: 0.9rem;
+  color: var(--text-secondary, #cbd5e1);
+}
+
+.pagination button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
