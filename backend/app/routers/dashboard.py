@@ -1,5 +1,5 @@
 from fastapi import APIRouter, Depends
-from sqlalchemy import func
+from sqlalchemy import desc, func
 from sqlalchemy.orm import Session
 
 from app.core.dependencies import get_current_user
@@ -16,10 +16,40 @@ def dashboard_summary(
     current_user: User = Depends(get_current_user),
 ):
     business_id = current_user.business_id
-    total = db.query(func.count(Customer.id)).filter(Customer.business_id == business_id).scalar()
+
+    total = (
+        db.query(func.count(Customer.id))
+        .filter(Customer.business_id == business_id)
+        .scalar()
+    )
     active = (
         db.query(func.count(Customer.id))
         .filter(Customer.business_id == business_id, Customer.status == "active")
         .scalar()
     )
-    return {"total_customers": total, "active_customers": active}
+
+    recent_rows = (
+        db.query(Customer)
+        .filter(Customer.business_id == business_id)
+        .order_by(desc(Customer.id))
+        .limit(5)
+        .all()
+    )
+
+    recent_customers = [
+        {
+            "id": c.id,
+            "name": c.name,
+            "email": c.email,
+            "phone": getattr(c, "phone", None),
+            "status": c.status,
+            "created_at": c.created_at.isoformat() if getattr(c, "created_at", None) else None,
+        }
+        for c in recent_rows
+    ]
+
+    return {
+        "total_customers": total,
+        "active_customers": active,
+        "recent_customers": recent_customers,
+    }
