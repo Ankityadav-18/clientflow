@@ -39,7 +39,10 @@ def dashboard_summary(
     recent_customers = [
         {
             "id": c.id,
-            "name": c.name,
+            "name": getattr(c, "name", None)
+            or getattr(c, "full_name", None)
+            or getattr(c, "company", None)
+            or "Unnamed",
             "email": c.email,
             "phone": getattr(c, "phone", None),
             "status": c.status,
@@ -47,7 +50,6 @@ def dashboard_summary(
         }
         for c in recent_rows
     ]
-
     return {
         "total_customers": total,
         "active_customers": active,
